@@ -313,6 +313,8 @@
 </div>
 <div id="sheetMask"></div>
 
+<script src="roster-notes.js"></script>
+<script src="roster.js"></script>
 <script>
 /* ============================================================
    1. 分类（主题轴）：广安门内站 800m · 5 组 21 个点
@@ -842,53 +844,18 @@ function fitAll(){
 }
 
 /* ============================================================
-   6. 清单（不上图）：北京老字号／副食品牌 + 连锁避雷
+   6. 清单（不上图）：DSD 模块（roster-notes.js + roster.js）
    ============================================================ */
-const ROSTER = {
-  lzh: ['稻香村','六必居','天福号','义利'],
-  lzhMore: {
-    '酱菜 / 熟食 / 糕点': ['王致和','天源酱园','桂香村','全素斋','稻香春'],
-    '茶 / 饮品': ['张一元','吴裕泰','元长厚','北冰洋'],
-    '餐饮老字号': ['全聚德','便宜坊','东来顺','鸿宾楼','烤肉宛','烤肉季','砂锅居','同和居','同春园','丰泽园','仿膳','都一处','玉华台','曲园酒楼','柳泉居','萃华楼'],
-    '已在图上的': ['聚宝源','月盛斋','大顺斋','锦芳','致美楼','奶酪魏']
-  },
-  chains: ['紫光园','南门涮肉','鸦儿李记','门框胡同百年卤煮','宫门口馒头','山河屯铁锅炖']
-};
-function rosterHTML(){
-  const R = ROSTER;
-  const more = Object.entries(R.lzhMore).map(([t,arr])=>
-    `<div class="rb">${t}</div><div>${arr.map(x=>`<span class="rtag">${x}</span>`).join('')}</div>`).join('');
-  return `
-  <div class="ph"><div><b>不上图的清单</b><span class="psub">知道名字就行</span></div>
-    <button class="x" id="rosterX" aria-label="关闭">×</button></div>
-  <div class="pb">
-    <div class="rb">一、北京老字号 / 副食品牌（点名要的 4 个）</div>
-    <div>${R.lzh.map(x=>`<span class="rtag hot">${x}</span>`).join('')}</div>
-    ${more}
-    <div class="rb">二、连锁避雷（被删掉的那些牌子）</div>
-    <div>${R.chains.map(x=>`<span class="rtag">${x}</span>`).join('')}</div>
-    <div class="rn" style="margin-top:8px">
-      怎么认连锁：<b>全城同名 ≥3 家、又没有「本店 / 总店」的说法</b>，就是连锁。
-      图上只留本店 —— 聚宝源（牛街总店）、牛街洪记（本店）、月盛斋、锦芳、大顺斋 都保留了。
-    </div>
-    <div class="rn" style="margin-top:8px;color:var(--ink3)">
-      这份名册只列名，不标坐标、不上图：它们是「带得走的手信」，不是「这一顿坐下来吃」的店。
-    </div>
-  </div>`;
+function rosterStations(){
+  return [{line:'7 号线', n:'广安门内', idx:0, shops:DATA.map(function(d){
+    return {n:d.n, lat:d.lat, lng:d.lng, dist:d.dist, addr:d.addr, tip:d.tip, note:d.note, tier:d.tier, src:d.src};
+  })}];
 }
-function renderRoster(){
-  const el = $('#roster'); if(!el) return;
-  el.innerHTML = rosterHTML();
-  el.classList.toggle('on', !!ROSTER.open);
-  const mk = $('#rosterMask'); if(mk) mk.classList.toggle('on', !!ROSTER.open);
-  document.body.classList.toggle('rosterOpen', !!ROSTER.open && window.innerWidth <= 860);
-  const x = $('#rosterX'); if(x) x.onclick = closeRoster;
-}
-function openRoster(){ ROSTER.open = true; renderRoster(); }
-function closeRoster(){ ROSTER.open = false; const el=$('#roster'); if(el) el.classList.remove('on'); const mk=$('#rosterMask'); if(mk) mk.classList.remove('on'); document.body.classList.remove('rosterOpen'); }
+function openRoster(){ try{ if(window.DSD) DSD.open(rosterStations()); }catch(e){ console.error('[openRoster]', e); } }
+function closeRoster(){ try{ if(window.DSD) DSD.close(); }catch(e){ console.error('[closeRoster]', e); } }
 /* 按钮走 inline onclick，用函数声明（提升成全局），任何一行报错也点得动 */
 function toggleRoster(){
-  try{ ROSTER.open ? closeRoster() : openRoster(); }
+  try{ if(window.DSD) DSD.toggle(rosterStations()); }
   catch(e){ console.error('[toggleRoster]', e); }
 }
 
@@ -952,7 +919,7 @@ $('#tFit').onclick = ()=>fitAll();
 $('#mapWarnX').onclick = hideMapWarn;
 $('#rosterMask').onclick = closeRoster;
 document.addEventListener('keydown', e=>{
-  if(e.key === 'Escape' && ROSTER.open) closeRoster();
+  if(e.key === 'Escape' && window.DSD && DSD.isOpen()) closeRoster();
 });
 
 function openSheet(){ $('#panel').classList.add('open'); $('#panel').style.display='flex'; $('#sheetMask').classList.add('on'); }
